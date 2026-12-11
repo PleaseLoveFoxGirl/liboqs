@@ -39,6 +39,10 @@ if(OQS_USE_PTHREADS)
     set(TEST_DEPS ${TEST_DEPS} Threads::Threads)
 endif()
 
+add_executable(test_mem_black_box test_mem_black_box.c)
+target_link_libraries(test_mem_black_box PRIVATE ${TEST_DEPS})
+set(COMMON_TESTS test_mem_black_box)
+
 if(NOT WIN32)
     execute_process(COMMAND ${PROJECT_SOURCE_DIR}/scripts/git_commit.sh OUTPUT_VARIABLE GIT_COMMIT)
     add_definitions(-DOQS_COMPILE_GIT_COMMIT="${GIT_COMMIT}")
@@ -246,7 +250,7 @@ if (CMAKE_GENERATOR MATCHES "Visual Studio")
     # With Visual studio the output of tests go into a folder with the configuration option. Force it to the same folder as if
     # generating with Ninja
     set_target_properties(
-        dump_alg_info example_sig_stfl ${KEM_TESTS} ${SIG_TESTS} ${SIG_STFL_TESTS}
+        dump_alg_info example_sig_stfl ${COMMON_TESTS} ${KEM_TESTS} ${SIG_TESTS} ${SIG_STFL_TESTS}
         PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY_DEBUG          "${CMAKE_BINARY_DIR}/tests"
         RUNTIME_OUTPUT_DIRECTORY_RELEASE        "${CMAKE_BINARY_DIR}/tests"
@@ -262,7 +266,7 @@ add_custom_target(
     # skip long KAT tests
     COMMAND ${CMAKE_COMMAND} -E env OQS_BUILD_DIR=${CMAKE_BINARY_DIR} ${PYTHON3_EXEC} -m pytest --verbose --numprocesses=${OQS_PYTEST_NUMPROCESSES} --ignore=scripts/copy_from_upstream/repos --ignore=tests/test_kat_all.py
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    DEPENDS oqs dump_alg_info ${KEM_TESTS} ${SIG_TESTS} ${SIG_STFL_TESTS} ${UNIX_TESTS}
+    DEPENDS oqs dump_alg_info ${KEM_TESTS} ${SIG_TESTS} ${SIG_STFL_TESTS} ${UNIX_TESTS} ${COMMON_TESTS}
     USES_TERMINAL)
 
 # One target per test suite. tests/conftest.py is the source of truth for

@@ -59,17 +59,38 @@ extern "C" {
         __asm__ volatile("" : "+r"(v) :);                                      \
     } while (0)
 
-#else
+#elif defined(_MSC_VER)
 
-#pragma message("WARNING: non-GNUC/Clang toolchain detected. liboqs cannot     \
-                 guarantee optimization barrier on unsupported platforms.      \
-                 Compiler may introduce non-constant-time behaviors. Please    \
-                 verify generated assembly and proceed with caution.")
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 /**
  * @def OQS_MEM_BLACK_BOX
  *
- * @brief On non-GNUC/Clang platforms, liboqs does not provide optimization
- * barrier guarantees
+ * @brief Force an lvalue through volatile storage on MSVC. The compiler must
+ * materialize the complete value before the barrier and cannot carry its old
+ * register value through the volatile read/write sequence. This is a compiler
+ * optimization barrier, not a processor memory fence.
+ */
+#define OQS_MEM_BLACK_BOX(v)                                                   \
+    do {                                                                       \
+        volatile unsigned char *oqs_black_box_ =                               \
+            (volatile unsigned char *)(void *)&(v);                            \
+        _ReadWriteBarrier();                                                   \
+        for (size_t oqs_black_box_i_ = 0; oqs_black_box_i_ < sizeof(v);        \
+             ++oqs_black_box_i_) {                                             \
+            unsigned char oqs_black_box_byte_ = oqs_black_box_[oqs_black_box_i_]; \
+            oqs_black_box_[oqs_black_box_i_] = oqs_black_box_byte_;            \
+        }                                                                      \
+        _ReadWriteBarrier();                                                   \
+    } while (0)
+
+#else
+
+#pragma message("WARNING: unsupported toolchain: no optimization barrier is available; constant-time behavior requires compiler-specific verification")
+/**
+ * @def OQS_MEM_BLACK_BOX
+ *
+ * @brief Unsupported toolchains retain the historical no-op behavior.
  */
 #define OQS_MEM_BLACK_BOX(v) (void)v
 #endif
